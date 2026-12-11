@@ -70,7 +70,10 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 bg-blue-50 text-tropmed-blue rounded-md border border-blue-200">MU TropMed</span>
-                            <span class="text-xs text-slate-500 font-medium">Eco-Campus Tracker</span>
+                            <span id="connectionStatus" class="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                เชื่อมต่อ Google Sheets แล้ว
+                            </span>
                         </div>
                         <h1 class="text-lg sm:text-xl font-bold text-tropmed-blue leading-tight">
                             ระบบบันทึกและติดตามปริมาณขยะรีไซเคิลและขยะกำพร้า
@@ -97,8 +100,8 @@
                             <i data-lucide="lock" class="w-3.5 h-3.5" id="adminIcon"></i>
                             <span id="adminBtnLabel">เข้าสู่ระบบ Admin</span>
                         </button>
-                        <button onclick="checkAdminThenOpenConfig()" title="ตั้งค่าระบบ" class="p-2 rounded-xl text-slate-400 hover:text-tropmed-blue hover:bg-slate-100 transition border border-slate-200">
-                            <i data-lucide="settings-2" class="w-4 h-4"></i>
+                        <button onclick="openChangePwdModal()" id="adminPwdBtn" title="เปลี่ยนรหัสผ่าน Admin" class="hidden p-2 rounded-xl text-slate-500 hover:text-tropmed-blue hover:bg-slate-100 transition border border-slate-200">
+                            <i data-lucide="key-round" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
@@ -187,7 +190,7 @@
                     </div>
                 </div>
 
-                <!-- กล่องข้อความแนะนำเคล็ดลับการคำนวณบวกเลขในช่อง -->
+                <!-- เคล็ดลับการคำนวณ -->
                 <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start gap-3 shadow-xs">
                     <div class="w-8 h-8 rounded-lg bg-tropmed-blue text-white flex items-center justify-center shrink-0 mt-0.5">
                         <i data-lucide="calculator" class="w-4 h-4 text-tropmed-green"></i>
@@ -243,7 +246,6 @@
                                     </div>
                                     <input type="text" value="0" id="rec_paper_box" onblur="resolveMathInput(this)" oninput="calculateFormTotals()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-tropmed-green focus:outline-none font-mono">
                                 </div>
-                                <!-- ข้อ 6 รวมกระป๋องโลหะตามที่ระบุ -->
                                 <div>
                                     <div class="flex justify-between text-xs text-slate-700 font-medium mb-1">
                                         <span>6. กระป๋องโลหะ ได้แก่ กระป๋องสปอนเซอร์ เบอร์ดี้ น้ำอัดลมกระป๋อง</span>
@@ -318,7 +320,7 @@
                         ยอดรวมการบันทึกครั้งนี้: <span class="font-bold text-tropmed-blue text-lg" id="formGrandTotal">0.00</span> กิโลกรัม
                     </div>
                     <div class="flex gap-3 w-full sm:w-auto">
-                        <button type="reset" onclick="setTimeout(calculateFormTotals, 50)" class="w-1/2 sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        <button type="reset" onclick="resetFormClean()" class="w-1/2 sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
                             รีเซ็ตฟอร์ม
                         </button>
                         <button type="submit" id="submitBtn" class="w-1/2 sm:w-auto px-6 py-2.5 rounded-xl bg-tropmed-blue hover:bg-tropmed-lightBlue text-white font-medium text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
@@ -340,11 +342,14 @@
                     <div class="flex items-center gap-2">
                         <i data-lucide="filter" class="w-4 h-4 text-tropmed-blue"></i>
                         <h3 class="text-sm font-bold text-slate-700">แถบตัวกรองการแสดงผล (Filter Bar)</h3>
+                        <span id="loadingIndicator" class="hidden text-xs text-tropmed-blue bg-blue-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> กำลังโหลดข้อมูล...
+                        </span>
                     </div>
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                         <button onclick="syncFromGoogleSheets()" id="syncBtn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-50 text-tropmed-emerald hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold transition">
                             <i data-lucide="refresh-cw" id="syncIcon" class="w-3.5 h-3.5"></i>
-                            <span>ซิงค์ข้อมูลจาก Google Sheets</span>
+                            <span>รีเฟรชข้อมูลล่าสุด</span>
                         </button>
                         <button onclick="resetFilters()" class="text-xs text-rose-600 hover:text-rose-800 font-medium flex items-center gap-1 transition px-2 py-1">
                             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> ล้างตัวกรอง
@@ -461,7 +466,7 @@
                             <h3 class="text-base font-bold text-slate-800">ประวัติรายการบันทึกข้อมูลล่าสุด</h3>
                             <span id="adminTableBadge" class="hidden text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">Admin Mode</span>
                         </div>
-                        <p class="text-xs text-slate-500">ข้อมูลรายละเอียดทั้งหมดตามตัวกรองที่เลือก</p>
+                        <p class="text-xs text-slate-500">ข้อมูลรายละเอียดทั้งหมดจาก Google Sheets ตามตัวกรองที่เลือก</p>
                     </div>
                     <button onclick="exportToCSV()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
                         <i data-lucide="download" class="w-4 h-4"></i>
@@ -480,7 +485,7 @@
                                 <th class="px-4 py-3.5 text-right">ขยะกำพร้า (กก.)</th>
                                 <th class="px-4 py-3.5 text-right">รวม (กก.)</th>
                                 <th class="px-4 py-3.5">ผู้บันทึก</th>
-                                <th class="px-4 py-3.5 text-center admin-col hidden">การจัดการ (Admin)</th>
+                                <th class="px-4 py-3.5 text-center admin-col hidden">จัดการข้อมูล (Admin)</th>
                             </tr>
                         </thead>
                         <tbody id="recordsTableBody" class="divide-y divide-slate-100"></tbody>
@@ -488,7 +493,7 @@
                 </div>
                 <div id="tableEmptyState" class="hidden p-8 text-center text-slate-400">
                     <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
-                    <p>ไม่พบข้อมูลตามเงื่อนไขที่เลือก</p>
+                    <p>ไม่พบข้อมูลในระบบ หรือกำลังรอข้อมูลจากการซิงค์</p>
                 </div>
             </div>
         </section>
@@ -508,7 +513,7 @@
                 <i data-lucide="check" class="w-8 h-8 stroke-[3]"></i>
             </div>
             <h3 class="text-lg font-bold text-slate-800">บันทึกข้อมูลเรียบร้อยแล้ว</h3>
-            <p class="text-xs text-slate-500 mt-1 mb-6" id="modalMessage">ข้อมูลได้ถูกจัดเก็บเข้าสู่ระบบและซิงค์เรียบร้อยแล้ว</p>
+            <p class="text-xs text-slate-500 mt-1 mb-6" id="modalMessage">ข้อมูลได้ถูกบันทึกลงใน Google Sheets เรียบร้อยแล้ว</p>
             <div class="flex gap-2">
                 <button onclick="closeModal(false)" class="flex-1 py-2.5 px-3 border border-slate-200 rounded-xl text-slate-600 text-xs font-medium hover:bg-slate-50 transition">
                     บันทึกรายการเพิ่ม
@@ -527,7 +532,7 @@
                 <i data-lucide="shield-check" class="w-6 h-6"></i>
             </div>
             <h3 class="text-center font-bold text-slate-800 text-base">เข้าสู่ระบบผู้ดูแล (Admin)</h3>
-            <p class="text-center text-xs text-slate-500 mt-1 mb-4">กรุณากรอกรหัสผ่านเพื่อจัดการข้อมูลหรือแก้ไขระบบ</p>
+            <p class="text-center text-xs text-slate-500 mt-1 mb-4">กรุณากรอกรหัสผ่านเพื่อแก้ไขหรือลบข้อมูล</p>
             
             <form onsubmit="handleAdminLogin(event)" class="space-y-4">
                 <div>
@@ -542,120 +547,179 @@
         </div>
     </div>
 
-    <!-- SETTINGS MODAL: GOOGLE APPS SCRIPT URL & PASSWORD -->
-    <div id="configModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
-        <div class="bg-white rounded-2xl max-w-lg w-full mx-4 p-6 shadow-2xl">
+    <!-- CHANGE PASSWORD MODAL (ADMIN ONLY) -->
+    <div id="changePwdModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl max-w-sm w-full mx-4 p-6 shadow-2xl">
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-4 h-4 text-tropmed-blue"></i> เปลี่ยนรหัสผ่าน Admin
+                </h3>
+                <button onclick="closeChangePwdModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveAdminPassword(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน Admin ใหม่:</label>
+                    <input type="password" id="newAdminPassword" required placeholder="กรอกรหัสผ่านใหม่ (ค่าเริ่มต้น: admin1234)" class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-tropmed-blue focus:outline-none">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeChangePwdModal()" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 bg-tropmed-blue text-white rounded-xl text-xs font-medium hover:bg-tropmed-lightBlue">บันทึกรหัสผ่าน</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADMIN EDIT RECORD MODAL -->
+    <div id="editRecordModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
                 <div class="flex items-center gap-2">
-                    <i data-lucide="sheet" class="w-5 h-5 text-emerald-600"></i>
-                    <h3 class="text-base font-bold text-slate-800">ตั้งค่าระบบ (สำหรับ Admin)</h3>
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">แก้ไขข้อมูลรายการบันทึก (Admin)</h3>
+                        <p class="text-[11px] text-slate-500">รหัสอ้างอิง: <span id="editRecordIdLabel" class="font-mono font-semibold"></span></p>
+                    </div>
                 </div>
-                <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
-            <div class="space-y-4 mb-5">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script Web App URL:</label>
-                    <input type="url" id="sheetsApiUrl" placeholder="https://sheetsApiUrl.com/macros/s/.../exec" class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-tropmed-blue focus:outline-none font-mono">
+            <form id="editRecordForm" onsubmit="handleEditSubmit(event)" class="overflow-y-auto p-5 space-y-5 text-xs">
+                <input type="hidden" id="edit_id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">วันที่บันทึก</label>
+                        <input type="date" id="edit_date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-tropmed-blue focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">ประจำเดือน</label>
+                        <input type="month" id="edit_month" required class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-tropmed-blue focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">หน่วยงาน/ภาควิชา</label>
+                        <input type="text" id="edit_department" required class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-tropmed-blue focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">ผู้บันทึก</label>
+                        <input type="text" id="edit_recorder" required class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-tropmed-blue focus:outline-none">
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">เปลี่ยนรหัสผ่าน Admin:</label>
-                    <input type="password" id="newAdminPassword" placeholder="เว้นว่างไว้หากไม่ต้องการเปลี่ยน (ค่าเริ่มต้น: admin1234)" class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-tropmed-blue focus:outline-none">
-                </div>
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-500 space-y-1">
-                    <p class="font-medium text-slate-700">💡 การเชื่อมโยง:</p>
-                    <p>• เมื่อ Admin กดลบรายการในหน้าเว็บ ระบบจะส่งคำสั่งไปลบแถวที่ตรงกันใน Google Sheets ให้ทันที</p>
-                    <p>• ผู้ใช้งานทั่วไปจะไม่เห็นปุ่มลบรายการ</p>
-                </div>
-            </div>
 
-            <div class="flex justify-end gap-2">
-                <button onclick="closeConfigModal()" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50">ยกเลิก</button>
-                <button onclick="saveSystemSettings()" class="px-5 py-2 bg-tropmed-blue text-white rounded-xl text-xs font-medium hover:bg-tropmed-lightBlue">บันทึกการตั้งค่า</button>
-            </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                    <!-- ขยะรีไซเคิล (Edit) -->
+                    <div class="space-y-2.5 bg-emerald-50/40 p-4 rounded-xl border border-emerald-100">
+                        <h4 class="font-bold text-emerald-800 text-sm mb-2">ขยะรีไซเคิล (กก.)</h4>
+                        <div>
+                            <label class="block text-slate-600 mb-1">1. พลาสติกรวม (PP, PE, PS)</label>
+                            <input type="text" id="edit_rec_plastic" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">2. ขวดน้ำพลาสติก (PET)</label>
+                            <input type="text" id="edit_rec_pet" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">3. ขวดแก้วรวม</label>
+                            <input type="text" id="edit_rec_glass" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">4. กระดาษขาว-ดำ (A4)</label>
+                            <input type="text" id="edit_rec_paper_a4" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">5. กระดาษกล่องสีน้ำตาล</label>
+                            <input type="text" id="edit_rec_paper_box" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">6. กระป๋องโลหะรวม</label>
+                            <input type="text" id="edit_rec_metal_can" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono">
+                        </div>
+                    </div>
+
+                    <!-- ขยะกำพร้า (Edit) -->
+                    <div class="space-y-2.5 bg-amber-50/40 p-4 rounded-xl border border-amber-100">
+                        <h4 class="font-bold text-amber-800 text-sm mb-2">ขยะกำพร้า RDF (กก.)</h4>
+                        <div>
+                            <label class="block text-slate-600 mb-1">1. บรรจุภัณฑ์ (โฟม, ถุง, ฟอยล์)</label>
+                            <input type="text" id="edit_rdf_pack" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">2. เครื่องแต่งกาย</label>
+                            <input type="text" id="edit_rdf_cloth" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">3. อุปกรณ์สำนักงาน</label>
+                            <input type="text" id="edit_rdf_office" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">4. อุปกรณ์กีฬา</label>
+                            <input type="text" id="edit_rdf_sport" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">5. อื่นๆ</label>
+                            <input type="text" id="edit_rdf_other" onblur="resolveMathInput(this)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono mb-1.5">
+                            <input type="text" id="edit_rdf_other_note" placeholder="หมายเหตุเพิ่มเติม" class="w-full rounded-lg border border-slate-200 px-3 py-1.5">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 font-medium">ยกเลิก</button>
+                    <button type="submit" id="saveEditBtn" class="px-5 py-2 bg-tropmed-blue text-white rounded-xl hover:bg-tropmed-lightBlue font-medium flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        <span id="saveEditBtnText">บันทึกการแก้ไขลง Sheets</span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
     <!-- JAVASCRIPT LOGIC -->
     <script>
-        const STORAGE_KEY = 'tropmed_waste_data_v3';
-        const CONFIG_KEY = 'tropmed_sheets_api_url';
+        // ------------------------------------------------------------------
+        // HARDCODED GOOGLE APPS SCRIPT WEB APP URL (ถาวร ไม่ต้องกรอกเอง)
+        // ------------------------------------------------------------------
+        const GOOGLE_SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbxKnx3JiilwCwnBM4LthW8LKZuf_y3vL37INCWAPXM1A4d1XPz6Pul7njw_GfMgRKVu/exec';
+
+        const STORAGE_KEY = 'tropmed_waste_data_v4';
         const PASSWORD_KEY = 'tropmed_admin_pwd';
 
-        // State
+        // App State
         let isAdminLoggedIn = false;
         let records = [];
         let chartInstances = {};
 
-        const MOCK_DATA = [
-            {
-                id: 'REC-101',
-                date: '2026-03-05',
-                month: '2026-03',
-                department: 'สำนักงานคณบดี',
-                recorder: 'สิริมา วงศ์ทอง',
-                recycle: { plastic: 12.5, pet: 18.2, glass: 8.0, paper_a4: 45.0, paper_box: 32.0, metal_can: 13.5 },
-                rdf: { pack: 6.2, cloth: 1.5, office: 5.0, sport: 0, other: 2.1, other_note: '' }
-            },
-            {
-                id: 'REC-102',
-                date: '2026-03-12',
-                month: '2026-03',
-                department: 'ภาควิชาอายุรศาสตร์เขตร้อน',
-                recorder: 'ธวัชชัย รัตนกิจ',
-                recycle: { plastic: 35.0, pet: 48.0, glass: 22.0, paper_a4: 68.0, paper_box: 55.0, metal_can: 26.5 },
-                rdf: { pack: 25.5, cloth: 6.0, office: 14.0, sport: 1.2, other: 8.0, other_note: 'ซองเวชภัณฑ์' }
-            },
-            {
-                id: 'REC-103',
-                date: '2026-03-20',
-                month: '2026-03',
-                department: 'ภาควิชากีฏวิทยาการแพทย์',
-                recorder: 'กมลพร มณีโชติ',
-                recycle: { plastic: 8.0, pet: 14.5, glass: 5.0, paper_a4: 38.0, paper_box: 20.0, metal_can: 8.2 },
-                rdf: { pack: 4.5, cloth: 0.8, office: 3.2, sport: 0, other: 1.0, other_note: '' }
-            }
-        ];
-
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
             initDefaultDates();
-            loadRecords();
+            loadLocalCache();
             populateFilterDepartments();
             initCharts();
             renderDashboard();
 
-            const savedUrl = localStorage.getItem(CONFIG_KEY) || "https://script.google.com/macros/s/AKfycbxKnx3JiilwCwnBM4LthW8LKZuf_y3vL37INCWAPXM1A4d1XPz6Pul7njw_GfMgRKVu/exec";
-            if (savedUrl) {
-                syncFromGoogleSheets(true);
-            }
+            // ดึงข้อมูลจาก Google Sheets มาแสดงผลทันทีเมื่อเปิดหน้าเว็บ
+            syncFromGoogleSheets(true);
         });
 
         // ----------------------------------------------------
-        // MATH PARSER ENGINE: รองรับการบวกเลข เช่น 1.5+2+3
+        // MATH PARSER ENGINE (รองรับ 1.5+2+3)
         // ----------------------------------------------------
         function parseMathExpression(str) {
             if (!str) return 0;
-            // ลบช่องว่างและอักขระที่ไม่ใช่ตัวเลข จุด หรือเครื่องหมายบวก
             const cleaned = String(str).replace(/\s+/g, '');
             if (!cleaned) return 0;
 
-            // ตรวจสอบว่ามีเฉพาะตัวเลข ทศนิยม และเครื่องหมาย + เท่านั้น เพื่อความปลอดภัย
             if (/^(\d+(\.\d+)?|\.\d+)(\+(\d+(\.\d+)?|\.\d+))*$/.test(cleaned)) {
                 const parts = cleaned.split('+');
                 const sum = parts.reduce((acc, curr) => acc + (parseFloat(curr) || 0), 0);
                 return Math.max(0, sum);
             }
-
-            // กรณีพิมพ์ตัวเลขปกติ
             const num = parseFloat(cleaned);
             return isNaN(num) ? 0 : Math.max(0, num);
         }
 
-        // เมื่อผู้ใช้แตะออกจากช่อง (onblur) ให้คำนวณและแปลงเป็นเลขทศนิยมทันที
         function resolveMathInput(el) {
             const calculated = parseMathExpression(el.value);
-            // แสดงทศนิยมสวยงาม
             el.value = Number.isInteger(calculated) ? calculated.toString() : parseFloat(calculated.toFixed(2)).toString();
             calculateFormTotals();
         }
@@ -687,13 +751,13 @@
             document.getElementById('formGrandTotal').innerText = grandTotal.toFixed(2);
         }
 
+        // ----------------------------------------------------
+        // ADMIN AUTHENTICATION & PASSWORD
+        // ----------------------------------------------------
         function getStoredPassword() {
             return localStorage.getItem(PASSWORD_KEY) || 'admin1234';
         }
 
-        // ----------------------------------------------------
-        // ADMIN AUTHENTICATION
-        // ----------------------------------------------------
         function handleAdminButtonClick() {
             if (isAdminLoggedIn) {
                 if (confirm('คุณต้องการออกจากโหมด Admin หรือไม่?')) {
@@ -722,7 +786,7 @@
                 isAdminLoggedIn = true;
                 closeAdminLoginModal();
                 updateAdminUI();
-                alert('เข้าสู่โหมด Admin สำเร็จ');
+                alert('เข้าสู่โหมด Admin สำเร็จ ตอนนี้คุณสามารถแก้ไขหรือลบข้อมูลในตารางได้');
             } else {
                 document.getElementById('adminLoginError').classList.remove('hidden');
             }
@@ -732,6 +796,7 @@
             const btn = document.getElementById('adminStatusBtn');
             const label = document.getElementById('adminBtnLabel');
             const icon = document.getElementById('adminIcon');
+            const pwdBtn = document.getElementById('adminPwdBtn');
             const badge = document.getElementById('adminTableBadge');
             const adminCols = document.querySelectorAll('.admin-col');
 
@@ -739,12 +804,14 @@
                 btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 transition border border-amber-300';
                 label.innerText = 'Admin (ออกจากระบบ)';
                 icon.setAttribute('data-lucide', 'unlock');
+                pwdBtn.classList.remove('hidden');
                 badge.classList.remove('hidden');
                 adminCols.forEach(col => col.classList.remove('hidden'));
             } else {
                 btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition border border-slate-200';
                 label.innerText = 'เข้าสู่ระบบ Admin';
                 icon.setAttribute('data-lucide', 'lock');
+                pwdBtn.classList.add('hidden');
                 badge.classList.add('hidden');
                 adminCols.forEach(col => col.classList.add('hidden'));
             }
@@ -752,75 +819,156 @@
             renderDashboard();
         }
 
-        function checkAdminThenOpenConfig() {
-            if (!isAdminLoggedIn) {
-                alert('ต้องเข้าสู่ระบบ Admin ก่อนจึงจะสามารถเปิดหน้าต่างตั้งค่าระบบได้');
-                openAdminLoginModal();
-                return;
-            }
-            openConfigModal();
-        }
-
-        function openConfigModal() {
-            document.getElementById('sheetsApiUrl').value = localStorage.getItem(CONFIG_KEY) || "https://script.google.com/macros/s/AKfycbxKnx3JiilwCwnBM4LthW8LKZuf_y3vL37INCWAPXM1A4d1XPz6Pul7njw_GfMgRKVu/exec";
+        function openChangePwdModal() {
             document.getElementById('newAdminPassword').value = '';
-            document.getElementById('configModal').classList.remove('hidden');
+            document.getElementById('changePwdModal').classList.remove('hidden');
         }
 
-        function closeConfigModal() {
-            document.getElementById('configModal').classList.add('hidden');
+        function closeChangePwdModal() {
+            document.getElementById('changePwdModal').classList.add('hidden');
         }
 
-        function saveSystemSettings() {
-            const url = document.getElementById('sheetsApiUrl').value.trim();
+        function saveAdminPassword(e) {
+            e.preventDefault();
             const newPwd = document.getElementById('newAdminPassword').value.trim();
-
-            localStorage.setItem(CONFIG_KEY, url);
             if (newPwd) {
                 localStorage.setItem(PASSWORD_KEY, newPwd);
-                alert('บันทึกการตั้งค่า URL และเปลี่ยนรหัสผ่านใหม่สำเร็จ');
-            } else {
-                alert('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+                alert('เปลี่ยนรหัสผ่าน Admin เรียบร้อยแล้ว');
+                closeChangePwdModal();
             }
+        }
 
-            closeConfigModal();
-            if (url) {
-                syncFromGoogleSheets();
+        // ----------------------------------------------------
+        // ADMIN EDIT & DELETE (2-WAY GOOGLE SHEETS)
+        // ----------------------------------------------------
+        function openEditModal(id) {
+            if (!isAdminLoggedIn) return;
+            const item = records.find(r => String(r.id) === String(id));
+            if (!item) return;
+
+            document.getElementById('editRecordIdLabel').innerText = item.id;
+            document.getElementById('edit_id').value = item.id;
+            document.getElementById('edit_date').value = item.date;
+            document.getElementById('edit_month').value = item.month;
+            document.getElementById('edit_department').value = item.department;
+            document.getElementById('edit_recorder').value = item.recorder;
+
+            document.getElementById('edit_rec_plastic').value = item.recycle?.plastic || 0;
+            document.getElementById('edit_rec_pet').value = item.recycle?.pet || 0;
+            document.getElementById('edit_rec_glass').value = item.recycle?.glass || 0;
+            document.getElementById('edit_rec_paper_a4').value = item.recycle?.paper_a4 || 0;
+            document.getElementById('edit_rec_paper_box').value = item.recycle?.paper_box || 0;
+            document.getElementById('edit_rec_metal_can').value = item.recycle?.metal_can ?? ((item.recycle?.can_mixed || 0) + (item.recycle?.can_alu || 0));
+
+            document.getElementById('edit_rdf_pack').value = item.rdf?.pack || 0;
+            document.getElementById('edit_rdf_cloth').value = item.rdf?.cloth || 0;
+            document.getElementById('edit_rdf_office').value = item.rdf?.office || 0;
+            document.getElementById('edit_rdf_sport').value = item.rdf?.sport || 0;
+            document.getElementById('edit_rdf_other').value = item.rdf?.other || 0;
+            document.getElementById('edit_rdf_other_note').value = item.rdf?.other_note || '';
+
+            document.getElementById('editRecordModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeEditModal() {
+            document.getElementById('editRecordModal').classList.add('hidden');
+        }
+
+        async function handleEditSubmit(e) {
+            e.preventDefault();
+            if (!isAdminLoggedIn) return;
+
+            document.querySelectorAll('#editRecordForm input[id^="edit_rec_"], #editRecordForm input[id^="edit_rdf_"]').forEach(el => {
+                if (el.id !== 'edit_rdf_other_note') resolveMathInput(el);
+            });
+
+            const btn = document.getElementById('saveEditBtn');
+            const btnText = document.getElementById('saveEditBtnText');
+            btn.disabled = true;
+            btnText.innerText = 'กำลังอัปเดต...';
+
+            const id = document.getElementById('edit_id').value;
+            const updatedRecord = {
+                action: 'edit',
+                id: id,
+                date: document.getElementById('edit_date').value,
+                month: document.getElementById('edit_month').value,
+                department: document.getElementById('edit_department').value.trim(),
+                recorder: document.getElementById('edit_recorder').value.trim(),
+                recycle: {
+                    plastic: getInputValue('edit_rec_plastic'),
+                    pet: getInputValue('edit_rec_pet'),
+                    glass: getInputValue('edit_rec_glass'),
+                    paper_a4: getInputValue('edit_rec_paper_a4'),
+                    paper_box: getInputValue('edit_rec_paper_box'),
+                    metal_can: getInputValue('edit_rec_metal_can')
+                },
+                rdf: {
+                    pack: getInputValue('edit_rdf_pack'),
+                    cloth: getInputValue('edit_rdf_cloth'),
+                    office: getInputValue('edit_rdf_office'),
+                    sport: getInputValue('edit_rdf_sport'),
+                    other: getInputValue('edit_rdf_other'),
+                    other_note: document.getElementById('edit_rdf_other_note').value.trim()
+                }
+            };
+
+            try {
+                await fetch(GOOGLE_SHEETS_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(updatedRecord)
+                });
+
+                const idx = records.findIndex(r => String(r.id) === String(id));
+                if (idx !== -1) {
+                    records[idx] = updatedRecord;
+                    saveLocalCache();
+                    populateFilterDepartments();
+                    renderDashboard();
+                }
+
+                closeEditModal();
+                alert('อัปเดตข้อมูลในระบบและ Google Sheets เรียบร้อยแล้ว');
+            } catch (err) {
+                console.error('Edit sync error:', err);
+                alert('เกิดข้อผิดพลาดในการส่งข้อมูลแก้ไขไปยัง Google Sheets');
+            } finally {
+                btn.disabled = false;
+                btnText.innerText = 'บันทึกการแก้ไขลง Sheets';
             }
         }
 
         async function adminDeleteRecord(id) {
             if (!isAdminLoggedIn) {
-                alert('สิทธิ์ไม่เพียงพอ: เฉพาะผู้ดูแล (Admin) เท่านั้นที่สามารถลบข้อมูลได้');
+                alert('สิทธิ์ไม่เพียงพอ: เฉพาะ Admin เท่านั้นที่สามารถลบข้อมูลได้');
                 return;
             }
 
-            if (!confirm('ยืนยันการลบรายการนี้? รายการจะถูกลบออกจากทั้งหน้าเว็บและ Google Sheets อย่างถาวร')) {
+            if (!confirm('ยืนยันการลบรายการนี้? ข้อมูลจะถูกลบออกจาก Google Sheets อย่างถาวร')) {
                 return;
             }
 
-            const sheetsUrl = localStorage.getItem(CONFIG_KEY) || "https://script.google.com/macros/s/AKfycbxKnx3JiilwCwnBM4LthW8LKZuf_y3vL37INCWAPXM1A4d1XPz6Pul7njw_GfMgRKVu/exec";
-            if (sheetsUrl) {
-                try {
-                    await fetch(sheetsUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'delete', id: id })
-                    });
-                } catch (err) {
-                    console.warn('Sync delete to sheets failed:', err);
-                }
-            }
+            try {
+                await fetch(GOOGLE_SHEETS_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'delete', id: id })
+                });
 
-            records = records.filter(r => String(r.id) !== String(id));
-            saveRecords();
-            populateFilterDepartments();
-            renderDashboard();
+                records = records.filter(r => String(r.id) !== String(id));
+                saveLocalCache();
+                populateFilterDepartments();
+                renderDashboard();
+            } catch (err) {
+                console.error('Delete sync error:', err);
+                alert('เกิดข้อผิดพลาดขณะสั่งลบข้อมูลบน Google Sheets');
+            }
         }
 
         // ----------------------------------------------------
-        // DATA HANDLING & INITIAL SETUP
+        // DATA SYNC & FORM SUBMISSION
         // ----------------------------------------------------
         function initDefaultDates() {
             const today = new Date();
@@ -832,24 +980,131 @@
             document.getElementById('recordMonth').value = `${yyyy}-${mm}`;
         }
 
-        function loadRecords() {
+        function loadLocalCache() {
             const stored = localStorage.getItem(STORAGE_KEY);
-            if (!stored) {
-                records = [...MOCK_DATA];
-                saveRecords();
-            } else {
+            if (stored) {
                 try {
                     records = JSON.parse(stored);
                 } catch (e) {
-                    records = [...MOCK_DATA];
+                    records = [];
                 }
             }
         }
 
-        function saveRecords() {
+        function saveLocalCache() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
         }
 
+        function resetFormClean() {
+            setTimeout(() => {
+                ['rec_plastic','rec_pet','rec_glass','rec_paper_a4','rec_paper_box','rec_metal_can','rdf_pack','rdf_cloth','rdf_office','rdf_sport','rdf_other'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '0';
+                });
+                toggleOtherDept();
+                initDefaultDates();
+                calculateFormTotals();
+            }, 20);
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            document.querySelectorAll('#wasteRecordForm input[type="text"]').forEach(input => {
+                if (input.id.startsWith('rec_') || (input.id.startsWith('rdf_') && input.id !== 'rdf_other_note')) {
+                    resolveMathInput(input);
+                }
+            });
+
+            const submitBtn = document.getElementById('submitBtn');
+            const submitBtnText = document.getElementById('submitBtnText');
+            submitBtn.disabled = true;
+            submitBtnText.innerText = 'กำลังส่งข้อมูล...';
+
+            const deptSelect = document.getElementById('departmentSelect');
+            let department = deptSelect.value;
+            if (department === 'other') {
+                department = document.getElementById('otherDeptInput').value.trim() || 'หน่วยงานอื่นๆ';
+            }
+
+            const newRecord = {
+                id: 'REC-' + Date.now(),
+                date: document.getElementById('recordDate').value,
+                month: document.getElementById('recordMonth').value,
+                department: department,
+                recorder: document.getElementById('recorderName').value.trim(),
+                recycle: {
+                    plastic: getInputValue('rec_plastic'),
+                    pet: getInputValue('rec_pet'),
+                    glass: getInputValue('rec_glass'),
+                    paper_a4: getInputValue('rec_paper_a4'),
+                    paper_box: getInputValue('rec_paper_box'),
+                    metal_can: getInputValue('rec_metal_can')
+                },
+                rdf: {
+                    pack: getInputValue('rdf_pack'),
+                    cloth: getInputValue('rdf_cloth'),
+                    office: getInputValue('rdf_office'),
+                    sport: getInputValue('rdf_sport'),
+                    other: getInputValue('rdf_other'),
+                    other_note: document.getElementById('rdf_other_note').value.trim()
+                }
+            };
+
+            try {
+                await fetch(GOOGLE_SHEETS_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(newRecord)
+                });
+
+                records.unshift(newRecord);
+                saveLocalCache();
+                populateFilterDepartments();
+                document.getElementById('modalMessage').innerText = 'ข้อมูลได้ถูกส่งขึ้น Google Sheets และอัปเดตเข้าระบบเรียบร้อยแล้ว';
+                showModal();
+
+                document.getElementById('wasteRecordForm').reset();
+                resetFormClean();
+            } catch (err) {
+                console.error('Submit to Google Sheets failed:', err);
+                alert('เกิดข้อผิดพลาดในการส่งข้อมูลไปยัง Google Sheets กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtnText.innerText = 'บันทึกข้อมูล';
+            }
+        }
+
+        async function syncFromGoogleSheets(silent = false) {
+            const syncIcon = document.getElementById('syncIcon');
+            const loadingInd = document.getElementById('loadingIndicator');
+            if (syncIcon) syncIcon.classList.add('animate-spin');
+            if (loadingInd) loadingInd.classList.remove('hidden');
+
+            try {
+                const response = await fetch(GOOGLE_SHEETS_API_URL);
+                const data = await response.json();
+
+                if (Array.isArray(data)) {
+                    records = data.reverse();
+                    saveLocalCache();
+                    populateFilterDepartments();
+                    renderDashboard();
+                    if (!silent) alert('ดึงข้อมูลล่าสุดจาก Google Sheets เรียบร้อยแล้ว');
+                }
+            } catch (error) {
+                console.error('Fetch Google Sheets failed:', error);
+                document.getElementById('connectionStatus').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> ใช้ข้อมูลแคชออฟไลน์`;
+                if (!silent) alert('ไม่สามารถดึงข้อมูลล่าสุดจาก Google Sheets ได้ในขณะนี้');
+            } finally {
+                if (syncIcon) syncIcon.classList.remove('animate-spin');
+                if (loadingInd) loadingInd.classList.add('hidden');
+            }
+        }
+
+        // ----------------------------------------------------
+        // NAVIGATION, FILTERS & CHARTS
+        // ----------------------------------------------------
         function switchTab(tabId) {
             const formView = document.getElementById('formView');
             const dashboardView = document.getElementById('dashboardView');
@@ -881,130 +1136,6 @@
             } else {
                 wrapper.classList.add('hidden');
                 otherInput.removeAttribute('required');
-            }
-        }
-
-        // Form Submit
-        async function handleFormSubmit(e) {
-            e.preventDefault();
-
-            // คำนวณเคลียร์ช่องทุกช่องให้เป็นผลลัพธ์ตัวเลขสุทธิก่อนส่ง
-            document.querySelectorAll('#wasteRecordForm input[type="text"]').forEach(input => {
-                if (input.id.startsWith('rec_') || input.id.startsWith('rdf_') && input.id !== 'rdf_other_note') {
-                    resolveMathInput(input);
-                }
-            });
-
-            const submitBtn = document.getElementById('submitBtn');
-            const submitBtnText = document.getElementById('submitBtnText');
-            submitBtn.disabled = true;
-            submitBtnText.innerText = 'กำลังบันทึก...';
-
-            const deptSelect = document.getElementById('departmentSelect');
-            let department = deptSelect.value;
-            if (department === 'other') {
-                department = document.getElementById('otherDeptInput').value.trim() || 'หน่วยงานอื่นๆ';
-            }
-
-            const newRecord = {
-                id: 'REC-' + Date.now(),
-                date: document.getElementById('recordDate').value,
-                month: document.getElementById('recordMonth').value,
-                department: department,
-                recorder: document.getElementById('recorderName').value.trim(),
-                recycle: {
-                    plastic: getInputValue('rec_plastic'),
-                    pet: getInputValue('rec_pet'),
-                    glass: getInputValue('rec_glass'),
-                    paper_a4: getInputValue('rec_paper_a4'),
-                    paper_box: getInputValue('rec_paper_box'),
-                    metal_can: getInputValue('rec_metal_can') // รวมกระป๋องโลหะ
-                },
-                rdf: {
-                    pack: getInputValue('rdf_pack'),
-                    cloth: getInputValue('rdf_cloth'),
-                    office: getInputValue('rdf_office'),
-                    sport: getInputValue('rdf_sport'),
-                    other: getInputValue('rdf_other'),
-                    other_note: document.getElementById('rdf_other_note').value.trim()
-                }
-            };
-
-            records.unshift(newRecord);
-            saveRecords();
-
-            const sheetsUrl = localStorage.getItem(CONFIG_KEY) || "https://script.google.com/macros/s/AKfycbxKnx3JiilwCwnBM4LthW8LKZuf_y3vL37INCWAPXM1A4d1XPz6Pul7njw_GfMgRKVu/exec";
-            let syncedToSheets = false;
-
-            if (sheetsUrl) {
-                try {
-                    await fetch(sheetsUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(newRecord)
-                    });
-                    syncedToSheets = true;
-                } catch (err) {
-                    console.warn('Google Sheets sync warning:', err);
-                }
-            }
-
-            submitBtn.disabled = false;
-            submitBtnText.innerText = 'บันทึกข้อมูล';
-
-            const modalMsg = document.getElementById('modalMessage');
-            if (syncedToSheets) {
-                modalMsg.innerText = 'ข้อมูลถูกบันทึกลงระบบและส่งขึ้น Google Sheets เรียบร้อยแล้ว';
-            } else if (sheetsUrl) {
-                modalMsg.innerText = 'บันทึกในเครื่องแล้ว (ระบบจะซิงค์กับ Google Sheets อัตโนมัติ)';
-            } else {
-                modalMsg.innerText = 'ข้อมูลปริมาณขยะได้ถูกบันทึกเข้าระบบเรียบร้อยแล้ว';
-            }
-
-            populateFilterDepartments();
-            showModal();
-
-            // รีเซ็ตค่าฟอร์มกลับเป็น 0
-            document.getElementById('wasteRecordForm').reset();
-            ['rec_plastic','rec_pet','rec_glass','rec_paper_a4','rec_paper_box','rec_metal_can','rdf_pack','rdf_cloth','rdf_office','rdf_sport','rdf_other'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.value = '0';
-            });
-            toggleOtherDept();
-            initDefaultDates();
-            calculateFormTotals();
-        }
-
-        async function syncFromGoogleSheets(silent = false) {
-            const sheetsUrl = localStorage.getItem(CONFIG_KEY) || "https://script.google.com/macros/s/AKfycbxKnx3JiilwCwnBM4LthW8LKZuf_y3vL37INCWAPXM1A4d1XPz6Pul7njw_GfMgRKVu/exec";
-            if (!sheetsUrl) {
-                if (!silent) {
-                    if (isAdminLoggedIn) openConfigModal();
-                    alert('ยังไม่ได้ตั้งค่า Google Apps Script Web App URL');
-                }
-                return;
-            }
-
-            const syncIcon = document.getElementById('syncIcon');
-            if (syncIcon) syncIcon.classList.add('animate-spin');
-
-            try {
-                const response = await fetch(sheetsUrl);
-                const data = await response.json();
-
-                if (Array.isArray(data)) {
-                    records = data;
-                    saveRecords();
-                    populateFilterDepartments();
-                    renderDashboard();
-                    if (!silent) alert('ซิงค์ข้อมูลจาก Google Sheets สำเร็จเรียบร้อยแล้ว');
-                }
-            } catch (error) {
-                console.error('Fetch Google Sheets failed:', error);
-                if (!silent) alert('ไม่สามารถเชื่อมต่อ Google Sheets ได้ กรุณาตรวจสอบสิทธิ์การแชร์ (Anyone) หรือความถูกต้องของ URL');
-            } finally {
-                if (syncIcon) syncIcon.classList.remove('animate-spin');
             }
         }
 
@@ -1074,9 +1205,6 @@
             renderDashboard();
         }
 
-        // ----------------------------------------------------
-        // CHARTS CONFIGURATION
-        // ----------------------------------------------------
         function initCharts() {
             const ctxDonut = document.getElementById('chartDonutRatio').getContext('2d');
             chartInstances.donut = new Chart(ctxDonut, {
@@ -1099,7 +1227,6 @@
                 }
             });
 
-            // ปรับ Bar Chart เป็น 6 ชนิด
             const ctxRecBar = document.getElementById('chartBarRecycleTypes').getContext('2d');
             chartInstances.recBar = new Chart(ctxRecBar, {
                 type: 'bar',
@@ -1182,20 +1309,23 @@
             const monthMap = {};
 
             filtered.forEach(item => {
-                const recSum = Object.values(item.recycle || {}).reduce((a, b) => Number(a) + Number(b), 0);
+                const rec = item.recycle || {};
+                const recSum = Number(rec.plastic||0) + Number(rec.pet||0) + Number(rec.glass||0) +
+                               Number(rec.paper_a4||0) + Number(rec.paper_box||0) +
+                               Number(rec.metal_can ?? ((rec.can_mixed||0) + (rec.can_alu||0)));
+
                 const rdf = item.rdf || {};
                 const rdfSum = Number(rdf.pack || 0) + Number(rdf.cloth || 0) + Number(rdf.office || 0) + Number(rdf.sport || 0) + Number(rdf.other || 0);
 
                 totalRec += recSum;
                 totalRdf += rdfSum;
 
-                // รองรับทั้งข้อมูลเดิมที่แยกกระป๋อง และข้อมูลใหม่ที่รวมกระป๋อง
-                recTypes.plastic += Number(item.recycle?.plastic || 0);
-                recTypes.pet += Number(item.recycle?.pet || 0);
-                recTypes.glass += Number(item.recycle?.glass || 0);
-                recTypes.paper_a4 += Number(item.recycle?.paper_a4 || 0);
-                recTypes.paper_box += Number(item.recycle?.paper_box || 0);
-                recTypes.metal_can += Number(item.recycle?.metal_can || ((item.recycle?.can_mixed || 0) + (item.recycle?.can_alu || 0)));
+                recTypes.plastic += Number(rec.plastic || 0);
+                recTypes.pet += Number(rec.pet || 0);
+                recTypes.glass += Number(rec.glass || 0);
+                recTypes.paper_a4 += Number(rec.paper_a4 || 0);
+                recTypes.paper_box += Number(rec.paper_box || 0);
+                recTypes.metal_can += Number(rec.metal_can ?? ((rec.can_mixed || 0) + (rec.can_alu || 0)));
 
                 if (!deptMap[item.department]) {
                     deptMap[item.department] = { rec: 0, rdf: 0 };
@@ -1267,7 +1397,11 @@
             emptyState.classList.add('hidden');
 
             dataList.forEach(item => {
-                const recSum = Object.values(item.recycle || {}).reduce((a, b) => Number(a) + Number(b), 0);
+                const rec = item.recycle || {};
+                const recSum = Number(rec.plastic||0) + Number(rec.pet||0) + Number(rec.glass||0) +
+                               Number(rec.paper_a4||0) + Number(rec.paper_box||0) +
+                               Number(rec.metal_can ?? ((rec.can_mixed||0) + (rec.can_alu||0)));
+
                 const rdf = item.rdf || {};
                 const rdfSum = Number(rdf.pack || 0) + Number(rdf.cloth || 0) + Number(rdf.office || 0) + Number(rdf.sport || 0) + Number(rdf.other || 0);
                 const grand = recSum + rdfSum;
@@ -1275,35 +1409,39 @@
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
 
-                let deleteButtonHtml = '';
+                let actionButtonsHtml = '';
                 if (isAdminLoggedIn) {
-                    deleteButtonHtml = `
+                    actionButtonsHtml = `
                         <td class="px-4 py-3 text-center admin-col">
-                            <button onclick="adminDeleteRecord('${item.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบรายการนี้ (เฉพาะ Admin)">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="openEditModal('${item.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-tropmed-blue hover:bg-blue-50 transition" title="แก้ไขรายการ (Admin)">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="adminDeleteRecord('${item.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบรายการ (Admin)">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
                         </td>
                     `;
                 } else {
-                    deleteButtonHtml = `<td class="px-4 py-3 text-center admin-col hidden"></td>`;
+                    actionButtonsHtml = `<td class="px-4 py-3 text-center admin-col hidden"></td>`;
                 }
 
                 tr.innerHTML = `
-                    <td class="px-4 py-3 font-medium text-slate-800">${item.date}</td>
-                    <td class="px-4 py-3 text-slate-500">${item.month}</td>
+                    <td class="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">${item.date}</td>
+                    <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${item.month}</td>
                     <td class="px-4 py-3 font-medium text-slate-700">${item.department}</td>
                     <td class="px-4 py-3 text-right text-emerald-600 font-semibold">${recSum.toFixed(2)}</td>
                     <td class="px-4 py-3 text-right text-amber-600 font-semibold">${rdfSum.toFixed(2)}</td>
                     <td class="px-4 py-3 text-right font-bold text-tropmed-blue">${grand.toFixed(2)}</td>
                     <td class="px-4 py-3 text-slate-500">${item.recorder || '-'}</td>
-                    ${deleteButtonHtml}
+                    ${actionButtonsHtml}
                 `;
                 tbody.appendChild(tr);
             });
             lucide.createIcons();
         }
 
-        // CSV Export
         function exportToCSV() {
             const dataToExport = getFilteredRecords();
             if (dataToExport.length === 0) {
@@ -1319,11 +1457,13 @@
             ];
 
             const rows = dataToExport.map(r => {
-                const recSum = Object.values(r.recycle || {}).reduce((a, b) => Number(a) + Number(b), 0);
+                const rec = r.recycle || {};
+                const metalCanWeight = Number(rec.metal_can ?? ((rec.can_mixed || 0) + (rec.can_alu || 0)));
+                const recSum = Number(rec.plastic||0) + Number(rec.pet||0) + Number(rec.glass||0) + Number(rec.paper_a4||0) + Number(rec.paper_box||0) + metalCanWeight;
+
                 const rdf = r.rdf || {};
                 const rdfSum = Number(rdf.pack || 0) + Number(rdf.cloth || 0) + Number(rdf.office || 0) + Number(rdf.sport || 0) + Number(rdf.other || 0);
                 const grand = recSum + rdfSum;
-                const metalCanWeight = Number(r.recycle?.metal_can || ((r.recycle?.can_mixed || 0) + (r.recycle?.can_alu || 0)));
 
                 return [
                     r.id,
@@ -1331,11 +1471,11 @@
                     r.month,
                     `"${(r.department || '').replace(/"/g, '""')}"`,
                     `"${(r.recorder || '').replace(/"/g, '""')}"`,
-                    r.recycle.plastic || 0,
-                    r.recycle.pet || 0,
-                    r.recycle.glass || 0,
-                    r.recycle.paper_a4 || 0,
-                    r.recycle.paper_box || 0,
+                    rec.plastic || 0,
+                    rec.pet || 0,
+                    rec.glass || 0,
+                    rec.paper_a4 || 0,
+                    rec.paper_box || 0,
                     metalCanWeight,
                     recSum.toFixed(2),
                     rdf.pack || 0,
