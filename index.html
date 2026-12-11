@@ -677,11 +677,11 @@
     <!-- JAVASCRIPT LOGIC -->
     <script>
         // ------------------------------------------------------------------
-        // HARDCODED GOOGLE APPS SCRIPT WEB APP URL (ถาวร ไม่ต้องกรอกเอง)
+        // HARDCODED GOOGLE APPS SCRIPT WEB APP URL (ถาวร)
         // ------------------------------------------------------------------
         const GOOGLE_SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbxKnx3JiilwCwnBM4LthW8LKZuf_y3vL37INCWAPXM1A4d1XPz6Pul7njw_GfMgRKVu/exec';
 
-        const STORAGE_KEY = 'tropmed_waste_data_v4';
+        const STORAGE_KEY = 'tropmed_waste_data_v5';
         const PASSWORD_KEY = 'tropmed_admin_pwd';
 
         // App State
@@ -700,6 +700,65 @@
             // ดึงข้อมูลจาก Google Sheets มาแสดงผลทันทีเมื่อเปิดหน้าเว็บ
             syncFromGoogleSheets(true);
         });
+
+        // ----------------------------------------------------
+        // DATE & MONTH CLEANER (แก้ปัญหา GMT+0700 ยาวๆ)
+        // ----------------------------------------------------
+        // แปลงวันที่ให้เป็น YYYY-MM-DD เสมอ
+        function cleanDateString(raw) {
+            if (!raw) return '';
+            const str = String(raw).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str; // ถ้าเป็น YYYY-MM-DD อยู่แล้ว
+
+            const d = new Date(str);
+            if (!isNaN(d.getTime())) {
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            }
+            return str;
+        }
+
+        // แปลงเดือนให้เป็น YYYY-MM เสมอ (สำหรับใช้ใน Input / Chart)
+        function cleanMonthString(raw, fallbackDate = '') {
+            if (!raw && fallbackDate) return fallbackDate.substring(0, 7);
+            if (!raw) return '';
+            const str = String(raw).trim();
+            if (/^\d{4}-\d{2}$/.test(str)) return str; // ถ้าเป็น YYYY-MM อยู่แล้ว
+
+            const d = new Date(str);
+            if (!isNaN(d.getTime())) {
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                return `${y}-${m}`;
+            }
+            return str.substring(0, 7);
+        }
+
+        // แปลงสำหรับแสดงในตารางหน้าเว็บแบบสั้นอ่านง่าย (เช่น 07/12/2026 และ 11/2026)
+        function formatDisplayDate(yyyyMmDd) {
+            if (!yyyyMmDd || !yyyyMmDd.includes('-')) return yyyyMmDd || '-';
+            const [y, m, d] = yyyyMmDd.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function formatDisplayMonth(yyyyMm) {
+            if (!yyyyMm || !yyyyMm.includes('-')) return yyyyMm || '-';
+            const [y, m] = yyyyMm.split('-');
+            return `${m}/${y}`;
+        }
+
+        // Normalize ข้อมูลทั้งก้อนให้สะอาดก่อนเก็บลงหน่วยความจำ
+        function normalizeRecord(item) {
+            const cDate = cleanDateString(item.date);
+            const cMonth = cleanMonthString(item.month, cDate);
+            return {
+                ...item,
+                date: cDate,
+                month: cMonth
+            };
+        }
 
         // ----------------------------------------------------
         // MATH PARSER ENGINE (รองรับ 1.5+2+3)
@@ -848,8 +907,8 @@
 
             document.getElementById('editRecordIdLabel').innerText = item.id;
             document.getElementById('edit_id').value = item.id;
-            document.getElementById('edit_date').value = item.date;
-            document.getElementById('edit_month').value = item.month;
+            document.getElementById('edit_date').value = cleanDateString(item.date);
+            document.getElementById('edit_month').value = cleanMonthString(item.month, item.date);
             document.getElementById('edit_department').value = item.department;
             document.getElementById('edit_recorder').value = item.recorder;
 
@@ -923,7 +982,7 @@
 
                 const idx = records.findIndex(r => String(r.id) === String(id));
                 if (idx !== -1) {
-                    records[idx] = updatedRecord;
+                    records[idx] = normalizeRecord(updatedRecord);
                     saveLocalCache();
                     populateFilterDepartments();
                     renderDashboard();
@@ -984,7 +1043,7 @@
             const stored = localStorage.getItem(STORAGE_KEY);
             if (stored) {
                 try {
-                    records = JSON.parse(stored);
+                    records = JSON.parse(stored).map(normalizeRecord);
                 } catch (e) {
                     records = [];
                 }
@@ -1058,7 +1117,7 @@
                     body: JSON.stringify(newRecord)
                 });
 
-                records.unshift(newRecord);
+                records.unshift(normalizeRecord(newRecord));
                 saveLocalCache();
                 populateFilterDepartments();
                 document.getElementById('modalMessage').innerText = 'ข้อมูลได้ถูกส่งขึ้น Google Sheets และอัปเดตเข้าระบบเรียบร้อยแล้ว';
@@ -1086,7 +1145,8 @@
                 const data = await response.json();
 
                 if (Array.isArray(data)) {
-                    records = data.reverse();
+                    // ทำความสะอาดวันที่/เดือน และเรียงจากล่าสุดไปเก่าสุด
+                    records = data.map(normalizeRecord).reverse();
                     saveLocalCache();
                     populateFilterDepartments();
                     renderDashboard();
@@ -1333,7 +1393,7 @@
                 deptMap[item.department].rec += recSum;
                 deptMap[item.department].rdf += rdfSum;
 
-                const mKey = item.month || (item.date ? item.date.substring(0, 7) : '-');
+                const mKey = cleanMonthString(item.month, item.date) || '-';
                 if (!monthMap[mKey]) {
                     monthMap[mKey] = { rec: 0, rdf: 0 };
                 }
@@ -1376,7 +1436,7 @@
 
             if (chartInstances.trendLine) {
                 const sortedMonths = Object.keys(monthMap).sort();
-                chartInstances.trendLine.data.labels = sortedMonths;
+                chartInstances.trendLine.data.labels = sortedMonths.map(formatDisplayMonth);
                 chartInstances.trendLine.data.datasets[0].data = sortedMonths.map(m => monthMap[m].rec);
                 chartInstances.trendLine.data.datasets[1].data = sortedMonths.map(m => monthMap[m].rdf);
                 chartInstances.trendLine.update();
@@ -1427,9 +1487,13 @@
                     actionButtonsHtml = `<td class="px-4 py-3 text-center admin-col hidden"></td>`;
                 }
 
+                // แสดงวันที่เป็น DD/MM/YYYY และเดือนเป็น MM/YYYY สั้นกะทัดรัด
+                const displayDate = formatDisplayDate(item.date);
+                const displayMonth = formatDisplayMonth(item.month);
+
                 tr.innerHTML = `
-                    <td class="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">${item.date}</td>
-                    <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${item.month}</td>
+                    <td class="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">${displayDate}</td>
+                    <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${displayMonth}</td>
                     <td class="px-4 py-3 font-medium text-slate-700">${item.department}</td>
                     <td class="px-4 py-3 text-right text-emerald-600 font-semibold">${recSum.toFixed(2)}</td>
                     <td class="px-4 py-3 text-right text-amber-600 font-semibold">${rdfSum.toFixed(2)}</td>
@@ -1467,8 +1531,8 @@
 
                 return [
                     r.id,
-                    r.date,
-                    r.month,
+                    formatDisplayDate(r.date),
+                    formatDisplayMonth(r.month),
                     `"${(r.department || '').replace(/"/g, '""')}"`,
                     `"${(r.recorder || '').replace(/"/g, '""')}"`,
                     rec.plastic || 0,
